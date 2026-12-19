@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Helpers\AdminActivityLogger;
 use App\Models\AktivitasPetugas;
 use App\Models\TransaksiPenyetoran;
 
@@ -25,5 +26,21 @@ class TransaksiPenyetoranObserver
                 ]
             );
         }
+    }
+
+    public function updated(TransaksiPenyetoran $transaksi): void
+    {
+        if (!$transaksi->wasChanged('status') || $transaksi->status !== 'dibatalkan') {
+            return;
+        }
+
+        AdminActivityLogger::log(
+            'pembatalan',
+            "Membatalkan setoran #{$transaksi->getKey()}",
+            'transaksi_penyetoran',
+            (int) $transaksi->getKey(),
+            ['status' => $transaksi->getOriginal('status')],
+            ['status' => $transaksi->status]
+        );
     }
 }

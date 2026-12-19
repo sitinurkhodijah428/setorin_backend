@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Http\Responses\FilamentLogoutResponse;
+use App\Models\HargaSampah;
 use App\Models\TransaksiPenyetoran;
+use App\Models\User;
+use App\Observers\HargaSampahObserver;
 use App\Observers\TransaksiPenyetoranObserver;
+use App\Observers\UserObserver;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -28,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Register observer
         TransaksiPenyetoran::observe(TransaksiPenyetoranObserver::class);
+        HargaSampah::observe(HargaSampahObserver::class);
+        User::observe(UserObserver::class);
 
         // Configure rate limiting
         $this->configureRateLimiting();

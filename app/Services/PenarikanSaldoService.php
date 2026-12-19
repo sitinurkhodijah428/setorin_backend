@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Helpers\AdminActivityLogger;
 use App\Models\Notifikasi;
 use App\Models\PenarikanSaldo;
 use App\Models\Saldo;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -59,9 +61,9 @@ class PenarikanSaldoService
         });
     }
 
-    public function setujui(int $penarikanId): PenarikanSaldo
+    public function setujui(int $penarikanId, ?User $actor = null): PenarikanSaldo
     {
-        return DB::transaction(function () use ($penarikanId) {
+        return DB::transaction(function () use ($penarikanId, $actor) {
             $penarikan = PenarikanSaldo::lockForUpdate()->findOrFail($penarikanId);
 
             if ($penarikan->status !== 'pending') {
@@ -91,13 +93,23 @@ class PenarikanSaldoService
                 'status_notifikasi' => 'belum_dibaca',
             ]);
 
+            AdminActivityLogger::log(
+                'persetujuan',
+                "Menyetujui tukar saldo #{$penarikan->getKey()}",
+                'penarikan_saldo',
+                (int) $penarikan->getKey(),
+                ['status' => 'pending'],
+                ['status' => 'disetujui'],
+                $actor
+            );
+
             return $penarikan;
         });
     }
 
-    public function tolak(int $penarikanId, string $alasan): PenarikanSaldo
+    public function tolak(int $penarikanId, string $alasan, ?User $actor = null): PenarikanSaldo
     {
-        return DB::transaction(function () use ($penarikanId, $alasan) {
+        return DB::transaction(function () use ($penarikanId, $alasan, $actor) {
             $penarikan = PenarikanSaldo::lockForUpdate()->findOrFail($penarikanId);
 
             if ($penarikan->status !== 'pending') {
@@ -130,6 +142,16 @@ class PenarikanSaldoService
                 'tipe' => 'saldo',
                 'status_notifikasi' => 'belum_dibaca',
             ]);
+
+            AdminActivityLogger::log(
+                'penolakan',
+                "Menolak tukar saldo #{$penarikan->getKey()}",
+                'penarikan_saldo',
+                (int) $penarikan->getKey(),
+                ['status' => 'pending'],
+                ['status' => 'ditolak', 'alasan_penolakan' => $alasan],
+                $actor
+            );
 
             return $penarikan;
         });

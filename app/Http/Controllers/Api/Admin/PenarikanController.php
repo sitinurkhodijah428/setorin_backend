@@ -23,9 +23,9 @@ class PenarikanController extends Controller
         return response()->json(['status' => true, 'data' => $data]);
     }
 
-    public function setujui($id): JsonResponse
+    public function setujui(Request $request, $id): JsonResponse
     {
-        app(PenarikanSaldoService::class)->setujui((int) $id);
+        app(PenarikanSaldoService::class)->setujui((int) $id, $request->user());
 
         return response()->json(['status' => true, 'message' => 'Penarikan berhasil disetujui.']);
     }
@@ -36,7 +36,7 @@ class PenarikanController extends Controller
             'alasan' => ['required', 'string', 'max:500'],
         ]);
 
-        app(PenarikanSaldoService::class)->tolak((int) $id, $data['alasan']);
+        app(PenarikanSaldoService::class)->tolak((int) $id, $data['alasan'], $request->user());
 
         return response()->json(['status' => true, 'message' => 'Permintaan penarikan telah ditolak.']);
     }

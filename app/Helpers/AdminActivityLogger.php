@@ -3,6 +3,9 @@
 namespace App\Helpers;
 
 use App\Models\AktivitasAdmin;
+use App\Models\Nasabah;
+use App\Models\Petugas;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class AdminActivityLogger
@@ -16,11 +19,12 @@ class AdminActivityLogger
         ?string $modul = null,
         ?int $dataId = null,
         ?array $dataLama = null,
-        ?array $dataBaru = null
+        ?array $dataBaru = null,
+        ?User $actor = null
     ): void {
-        $user = Auth::user();
+        $user = $actor ?? Auth::user() ?? request()->user();
 
-        if (!$user) {
+        if (!$user || $user->role !== 'admin') {
             return;
         }
 
@@ -33,6 +37,26 @@ class AdminActivityLogger
             $dataLama,
             $dataBaru
         );
+    }
+
+    public static function accountData(User $user, bool $passwordUpdated = false): array
+    {
+        $bankId = match ($user->role) {
+            'nasabah' => Nasabah::where('id_pengguna', $user->id)->value('id_bank_sampah'),
+            'petugas' => Petugas::where('id_pengguna', $user->id)->value('id_bank_sampah'),
+            default => null,
+        };
+
+        return [
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'no_telepon' => $user->no_telepon,
+            'alamat' => $user->alamat,
+            'role' => $user->role,
+            'status_akun' => $user->status_akun,
+            'id_bank_sampah' => $bankId,
+            'password_diperbarui' => $passwordUpdated,
+        ];
     }
 
     /**

@@ -26,7 +26,43 @@ class AktivitasAdminResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form->schema([]);
+        return $form->schema([
+            Forms\Components\TextInput::make('created_at')
+                ->label('Waktu')
+                ->disabled(),
+            Forms\Components\TextInput::make('pengguna.nama')
+                ->label('Admin')
+                ->disabled(),
+            Forms\Components\TextInput::make('jenis_aktivitas')
+                ->label('Aktivitas')
+                ->disabled(),
+            Forms\Components\TextInput::make('modul')
+                ->label('Modul')
+                ->disabled(),
+            Forms\Components\TextInput::make('data_id')
+                ->label('ID Data')
+                ->disabled(),
+            Forms\Components\Textarea::make('deskripsi')
+                ->label('Deskripsi')
+                ->disabled()
+                ->columnSpanFull(),
+            Forms\Components\Textarea::make('data_lama')
+                ->label('Data Sebelum')
+                ->formatStateUsing(fn ($state): string => $state === null
+                    ? '-'
+                    : json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE))
+                ->disabled()
+                ->dehydrated(false)
+                ->rows(6),
+            Forms\Components\Textarea::make('data_baru')
+                ->label('Data Sesudah')
+                ->formatStateUsing(fn ($state): string => $state === null
+                    ? '-'
+                    : json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE))
+                ->disabled()
+                ->dehydrated(false)
+                ->rows(6),
+        ])->columns(2);
     }
 
     public static function table(Table $table): Table
@@ -46,9 +82,9 @@ class AktivitasAdminResource extends Resource
                 Tables\Columns\BadgeColumn::make('jenis_aktivitas')
                     ->label('Aktivitas')
                     ->colors([
-                        'success' => 'create',
+                        'success' => ['create', 'persetujuan'],
                         'warning' => 'update',
-                        'danger' => 'delete',
+                        'danger' => ['delete', 'penolakan', 'pembatalan'],
                         'info' => 'login',
                         'primary' => 'export',
                     ]),
@@ -71,19 +107,25 @@ class AktivitasAdminResource extends Resource
                         'delete' => 'Delete',
                         'login' => 'Login',
                         'export' => 'Export',
+                        'persetujuan' => 'Persetujuan',
+                        'penolakan' => 'Penolakan',
+                        'pembatalan' => 'Pembatalan',
                     ]),
 
                 Tables\Filters\SelectFilter::make('modul')
                     ->label('Modul')
                     ->options([
-                        'user' => 'User',
+                        'pengguna' => 'Pengguna',
                         'harga_sampah' => 'Harga Sampah',
                         'konten_edukasi' => 'Konten Edukasi',
                         'penarikan_saldo' => 'Penarikan Saldo',
+                        'transaksi_penyetoran' => 'Setoran',
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label('Lihat')
+                    ->icon('heroicon-o-eye'),
             ])
             ->bulkActions([]);
     }

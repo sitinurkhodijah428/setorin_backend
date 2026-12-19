@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Helpers\AdminActivityLogger;
 use App\Models\{User, Saldo, Nasabah, Petugas};
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -76,6 +77,16 @@ class PenggunaController extends Controller
                 $request->filled('id_bank_sampah') ? (int) $request->id_bank_sampah : null
             );
 
+            AdminActivityLogger::log(
+                'create',
+                "Menambahkan akun {$user->nama}",
+                'pengguna',
+                (int) $user->getKey(),
+                null,
+                AdminActivityLogger::accountData($user),
+                $request->user()
+            );
+
             return response()->json([
                 'status'  => true,
                 'message' => 'Pengguna berhasil ditambahkan.',
@@ -106,6 +117,7 @@ class PenggunaController extends Controller
     public function update(Request $request, $id): JsonResponse
     {
         $user = User::findOrFail($id);
+        $dataLama = AdminActivityLogger::accountData($user);
 
         $request->validate([
             'nama'        => 'sometimes|string|max:255',
@@ -131,6 +143,19 @@ class PenggunaController extends Controller
                 : ($user->nasabah?->id_bank_sampah ?? $user->petugas?->id_bank_sampah);
 
             $this->syncProfile($user, $bankId);
+        }
+
+        $dataBaru = AdminActivityLogger::accountData($user, $request->filled('password'));
+        if ($dataLama !== $dataBaru) {
+            AdminActivityLogger::log(
+                'update',
+                "Mengubah akun {$user->nama}",
+                'pengguna',
+                (int) $user->getKey(),
+                $dataLama,
+                $dataBaru,
+                $request->user()
+            );
         }
 
         return response()->json([
